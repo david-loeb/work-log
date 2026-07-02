@@ -26,14 +26,21 @@ for i in $(seq 2 $NUM_ENTRY_INDICES); do
 	entry="$(printf '%s' "$entry" | tr '[:upper:]' '[:lower:]')"
 
 	# 'stop' entry: get start time of next activity to use as end time
-	if [ "$entry" == "stop" ]; then
+	if printf '%s' "$entry" | grep -qE '^stop'; then
+		# If entry includes a stop time, use it
+		if printf '%s' "$entry" | grep -qE '[0-9]'; then
+			STOP_TIME="${entry:5:5}"
 		# If next line is missing date but has start time, still use it
-		if printf '%s' "${entries[$((${i}+1))]:7}" | grep -qE '^:'; then
+		elif printf '%s' "${entries[$((${i}+1))]:7}" | grep -qE '^:'; then
 			STOP_TIME="${entries[$((${i}+1))]:5:5}"
 		else
 			STOP_TIME="${entries[$((${i}+1))]:16:5}"
 		fi
 		eval "wl stop $STOP_TIME"
+		status=$?
+		if [ "$status" -ne 0 ]; then
+			break
+		fi
 		continue 2
 	fi
 
