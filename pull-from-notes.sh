@@ -4,9 +4,9 @@ shopt -s extglob
 
 # Get note; first open the app to ensure it pulls latest version from cloud
 osascript -e 'tell application "Notes" to activate'
-sleep 2
+sleep 1
 osascript -e 'tell application "System Events" to set visible of process "Notes" to false'
-NOTES="$(osascript -e 'tell app "Notes" to get body of note "work_log"')"
+NOTES="$(osascript -e 'tell app "Notes" to get body of note "work-log"')"
 # Notes auto-adds apostrophes sometimes, so remove any present
 NOTES="${NOTES//\'/}"
 
@@ -44,11 +44,22 @@ for i in $(seq 2 $NUM_ENTRY_INDICES); do
 		continue 2
 	fi
 
+	# 'edit' entry
+	if printf '%s' "$entry" | grep -qE '^edit'; then
+		# extract just the edited activity name (all chars after first 
+		# whitespace) and surround w/ quotes
+		eval "wl edit \"${entry#*[[:space:]]}\""
+		status=$?
+		if [ "$status" -ne 0 ]; then
+			break
+		fi
+		continue 2
+	fi
 
 	# 'al link' entry: get end time of last activity log entry as start time
 	if printf '%s' "$entry" | grep -qE '^al link'; then
 		DIR="$(dirname "$(readlink "$0")")"
-		ACT_LOG="$DIR/../activity-log/activity_log.txt"
+		ACT_LOG="$DIR/../activity-log/activity-log.txt"
 		LINE=$(tail -n 1 "$ACT_LOG")
 		DATE="$(echo "$LINE" | cut -d ',' -f 1)"
 		START_TIME="$(echo "$LINE" | cut -d ',' -f 3)"
@@ -98,9 +109,9 @@ for i in $(seq 2 $NUM_ENTRY_INDICES); do
 done
 
 if [ "$status" -ne 0 ]; then
-	echo "Error: 'wl $entry' failed; remove any successful new entries, fix error, and re-try"
+	echo "Error: 'wl $entry' failed; remove any successful new entries, fix error, and retry"
 	exit 1
 fi
 
 # al sort  # turn off for now so i can easily inspect results
-osascript -e 'tell app "Notes" to set body of note "work_log" to "<div><h1>work_log</h1></div><div><br></div>"'
+osascript -e 'tell app "Notes" to set body of note "work-log" to "<div><h1>work_log</h1></div><div><br></div>"'

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 DIR="$(dirname "$(readlink "$0")")"
-CSV_FILE="$DIR/work_log.txt"
+CSV_FILE="$DIR/work-log.txt"
 
 if [ ! -f "$CSV_FILE" ]; then
     echo "date,dow,start_time,end_time,activity,description" > "$CSV_FILE"
@@ -226,7 +226,7 @@ case "$1" in
 
     # Get entries from Notes app
     notes|note)
-        eval "$DIR/pull_from_notes.sh"
+        eval "$DIR/pull-from-notes.sh"
         ;;
 
     total)
@@ -368,7 +368,7 @@ case "$1" in
         ;;
 
     backup)
-        cp "$CSV_FILE" "$DIR/backup/work_log.txt"
+        cp "$CSV_FILE" "$DIR/backup/work-log.txt"
         ;;
 
     prep|act-cat)
@@ -405,5 +405,6 @@ case "$1" in
         echo "  wl map|cat-umb|cat-um                               Open category-umbrella map"
         echo "  wl launch|run|app                                   Launch work log dashboard"
         echo "Output: $CSV_FILE"
+        exit 1
         ;;
 esac
