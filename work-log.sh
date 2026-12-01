@@ -4,8 +4,16 @@ DIR="$(dirname "$(readlink "$0")")"
 CSV_FILE="$DIR/work-log.txt"
 
 if [ ! -f "$CSV_FILE" ]; then
-    echo "date,dow,start_time,end_time,activity,description" > "$CSV_FILE"
+    echo "date,dow,start_time,end_time,activity" > "$CSV_FILE"
 fi
+
+# Errors if more args than expected (e.g., multi-word activity not quoted)
+_check_arg_count() {
+    if [ "$2" -gt "$1" ]; then
+        echo "Error: too many arguments (wrap multi-word activity names in quotes)"
+        exit 1
+    fi
+}
 
 # Finds line with blank end_time field (or 0 if all lines have an end_time entry)
 _find_active_line_num() {
@@ -30,10 +38,12 @@ case "$1" in
             exit 1
         fi
 
+        _check_arg_count 2 $#
+
         DATE=$(date +"%Y-%m-%d")
         DAY=$(date +"%a")
         START_TIME=$(date +"%H:%M")
-        printf '%s,%s,%s,,%s,%s\n' "$DATE" "$DAY" "$START_TIME" "$2" "${*:3}" >> "$CSV_FILE"
+        printf '%s,%s,%s,,%s\n' "$DATE" "$DAY" "$START_TIME" "$2" >> "$CSV_FILE"
         ;;
 
     stop)
@@ -74,8 +84,7 @@ case "$1" in
         START_TIME=$(date +"%H:%M")
         LINE=$(tail -n 1 "$CSV_FILE")
         ACTIVITY=$(echo "$LINE" | cut -d ',' -f 5)
-        DESCRIPTION=$(echo "$LINE" | cut -d ',' -f 6)
-        printf '%s,%s,%s,,%s,%s\n' "$DATE" "$DAY" "$START_TIME" "$ACTIVITY" "$DESCRIPTION" >> "$CSV_FILE"
+        printf '%s,%s,%s,,%s\n' "$DATE" "$DAY" "$START_TIME" "$ACTIVITY" >> "$CSV_FILE"
         ;;
 
     link)
@@ -90,12 +99,14 @@ case "$1" in
             exit 1
         fi
 
+        _check_arg_count 2 $#
+
         DATE=$(date +"%Y-%m-%d")
         DAY=$(date +"%a")
         # Start time is end time of previous session
         LINE=$(tail -n 1 "$CSV_FILE")
         START_TIME="$(echo "$LINE" | cut -d ',' -f 4)"
-        printf '%s,%s,%s,,%s,%s\n' "$DATE" "$DAY" "$START_TIME" "$2" "${*:3}" >> "$CSV_FILE"
+        printf '%s,%s,%s,,%s\n' "$DATE" "$DAY" "$START_TIME" "$2" >> "$CSV_FILE"
         ;;
 
     next)
@@ -108,6 +119,7 @@ case "$1" in
             echo "Error: provide an activity name"
             exit 1
         fi
+        _check_arg_count 2 $#
         wl stop
         wl link "$2"
         ;;
@@ -143,13 +155,14 @@ case "$1" in
             exit 1
         fi
 
+        _check_arg_count 2 $#
+
         LAST_LINE_NUM=$(wc -l < "$CSV_FILE")
         ACTIVITY="$2"
-        DESCRIPTION="${*:3}"
-        awk -F ',' -v a="$ACTIVITY" -v d="$DESCRIPTION" -v l="$LAST_LINE_NUM" '
+        awk -F ',' -v a="$ACTIVITY" -v l="$LAST_LINE_NUM" '
             NR == l {
                 idx = index($0, ",,")
-                print substr($0, 1, idx + 1) a "," d
+                print substr($0, 1, idx + 1) a
                 next
             }
             { print }
@@ -170,9 +183,11 @@ case "$1" in
                 exit 1
             fi
 
+            _check_arg_count 3 $#
+
             DATE=$(date +"%Y-%m-%d")
             DAY=$(date +"%a")
-            printf '%s,%s,%s,%s,%s,%s\n' "$DATE" "$DAY" "$1" "$2" "$3" "${*:4}" >> "$CSV_FILE"
+            printf '%s,%s,%s,%s,%s\n' "$DATE" "$DAY" "$1" "$2" "$3" >> "$CSV_FILE"
         else
             ACTIVE=$(_find_active_line_num)
             if [ "$ACTIVE" -gt 0 ]; then
@@ -180,9 +195,11 @@ case "$1" in
                 exit 1
             fi
 
+            _check_arg_count 2 $#
+
             DATE=$(date +"%Y-%m-%d")
             DAY=$(date +"%a")
-            printf '%s,%s,%s,,%s,%s\n' "$DATE" "$DAY" "$1" "$2" "${*:3}" >> "$CSV_FILE"
+            printf '%s,%s,%s,,%s\n' "$DATE" "$DAY" "$1" "$2" >> "$CSV_FILE"
         fi
         ;;
 
@@ -212,7 +229,9 @@ case "$1" in
                 exit 1
             fi
 
-            printf '%s,%s,%s,%s,%s,%s\n' "$1" "$DAY" "$2" "$3" "$4" "${*:5}" >> "$CSV_FILE"
+            _check_arg_count 4 $#
+
+            printf '%s,%s,%s,%s,%s\n' "$1" "$DAY" "$2" "$3" "$4" >> "$CSV_FILE"
         else
             ACTIVE=$(_find_active_line_num)
             if [ "$ACTIVE" -gt 0 ]; then
@@ -220,7 +239,9 @@ case "$1" in
                 exit 1
             fi
 
-            printf '%s,%s,%s,,%s,%s\n' "$1" "$DAY" "$2" "$3" "${*:4}" >> "$CSV_FILE"
+            _check_arg_count 3 $#
+
+            printf '%s,%s,%s,,%s\n' "$1" "$DAY" "$2" "$3" >> "$CSV_FILE"
         fi
         ;;
 
@@ -385,15 +406,15 @@ case "$1" in
 
     *)
         echo "Usage:"
-        echo "  wl start <activity> [descr]                         Start tracking activity"
+        echo "  wl start <activity>                                 Start tracking activity"
         echo "  wl stop [HH:MM]                                     Stop current activity"
         echo "  wl resume                                           Re-start prior activity"
-        echo "  wl link <activity> [descr]                          Start block @ prior stop time"
-        echo "  wl next <activity> [descr]                          Run 'stop' then 'link'"
+        echo "  wl link <activity>                                  Start block @ prior stop time"
+        echo "  wl next <activity>                                  Run 'stop' then 'link'"
         echo "  wl undo                                             Undo last entry action"
-        echo "  wl edit <activity> [descr]                          Edit current activity"
-        echo "  wl <HH:MM> [HH:MM] <activity> [descr]               Input time(s) manually"
-        echo "  wl <YYYY-MM-DD> <HH:MM> [HH:MM] <activity> [descr]  Input date & time(s) manually"
+        echo "  wl edit <activity>                                  Edit current activity"
+        echo "  wl <HH:MM> [HH:MM] <activity>                       Input time(s) manually"
+        echo "  wl <YYYY-MM-DD> <HH:MM> [HH:MM] <activity>          Input date & time(s) manually"
         echo "  al notes|note                                       Add entries from Notes app"
         echo "  wl total [d [X w] w [X]]                          Show total hours worked"
         echo "  wl tail [X]                                         Show most recent entries"
