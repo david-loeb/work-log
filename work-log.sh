@@ -187,7 +187,7 @@ case "$1" in
         ;;
 
     # Manually input date & time(s)
-    20[2-9][0-9]-[01][1-9]-[0-3][0-9])
+    20[2-9][0-9]-[01][0-9]-[0-3][0-9])
         if [ -z "$2" ]; then
             echo "Error: provide time(s) and an activity name"
             exit 1
@@ -250,7 +250,7 @@ case "$1" in
         HOUR=$(date +"%H")
 
         case "$2" in
-            ""|-d|--day)
+            ""|d|day)
                 # If no arg, print today's hours
                 if [ -z "$3" ]; then
                     # If it's currently between 12am & 6am, the start window is set 
@@ -289,7 +289,7 @@ case "$1" in
                 fi
                 ;;
 
-            -w|--week)
+            w|week)
                 # If it's currently a Monday btwn 12am & 6am, the Monday that
                 #   begins the current week is set to the prior Monday at 6am.
                 # Otherwise, it's set to the most recent Monday at 6am, 
@@ -395,7 +395,7 @@ case "$1" in
         echo "  wl <HH:MM> [HH:MM] <activity> [descr]               Input time(s) manually"
         echo "  wl <YYYY-MM-DD> <HH:MM> [HH:MM] <activity> [descr]  Input date & time(s) manually"
         echo "  al notes|note                                       Add entries from Notes app"
-        echo "  wl total [-d [X w] -w [X]]                          Show total hours worked"
+        echo "  wl total [d [X w] w [X]]                          Show total hours worked"
         echo "  wl tail [X]                                         Show most recent entries"
         echo "  wl status                                           Check for active session"
         echo "  wl sort                                             Sort by date & time"

@@ -2,10 +2,12 @@
 
 shopt -s extglob
 
-# Get note; first open the app to ensure it pulls latest version from cloud
-osascript -e 'tell application "Notes" to activate'
+# Get note; first launch the app in the background (hidden, without taking
+# focus) to ensure it pulls latest version from cloud
+open -g -j -a Notes
+# Close the app's window when finished, including if an error stops the script
+trap 'osascript -e "tell application \"Notes\" to close every window"' EXIT
 sleep 1
-osascript -e 'tell application "System Events" to set visible of process "Notes" to false'
 NOTES="$(osascript -e 'tell app "Notes" to get body of note "work-log"')"
 # Notes auto-adds apostrophes sometimes, so remove any present
 NOTES="${NOTES//\'/}"
@@ -114,4 +116,4 @@ if [ "$status" -ne 0 ]; then
 fi
 
 # al sort  # turn off for now so i can easily inspect results
-osascript -e 'tell app "Notes" to set body of note "work-log" to "<div><h1>work_log</h1></div><div><br></div>"'
+osascript -e 'tell app "Notes" to set body of note "work-log" to "<div><h1>work-log</h1></div><div><br></div>"'
